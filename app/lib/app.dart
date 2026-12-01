@@ -51,11 +51,11 @@ class _CareSyncAppState extends State<CareSyncApp> {
       routes: {
         '/': (_) => HomeScreen(navIndex: _navIndex, onNavTap: _onNavTap),
         '/medicines': (_) => MedicinesScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines/details': (_) => const MedicineDetailsScreen(),
+        '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
         '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/emergency': (_) => const EmergencyCardScreen(),
-        '/reminders': (_) => const RemindersScreen(),
-        '/medicine-info': (_) => const MedicineInfoScreen(),
+        '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+        '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+        '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
         '/explore': (_) => ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap),
       },
     );

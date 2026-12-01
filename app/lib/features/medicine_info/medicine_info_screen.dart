@@ -6,10 +6,14 @@ import '../../app/widgets/care_sync_button.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_chip.dart';
 import '../../app/widgets/care_sync_header.dart';
+import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot "Medicine info". Member 2.
 class MedicineInfoScreen extends StatelessWidget {
-  const MedicineInfoScreen({super.key});
+  const MedicineInfoScreen({super.key, this.navIndex = 1, this.onNavTap});
+
+  final int navIndex;
+  final ValueChanged<int>? onNavTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +41,7 @@ class MedicineInfoScreen extends StatelessWidget {
           CareSyncButton(label: 'Save medicine', expanded: true, onPressed: () {}),
         ],
       ),
+      bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
     );
   }
 }

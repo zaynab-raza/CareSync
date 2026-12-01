@@ -5,10 +5,14 @@ import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_chip.dart';
 import '../../app/widgets/care_sync_header.dart';
+import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot "Reminders". Member 2 (docs/WORK_DIVISION.md).
 class RemindersScreen extends StatelessWidget {
-  const RemindersScreen({super.key});
+  const RemindersScreen({super.key, this.navIndex = 1, this.onNavTap});
+
+  final int navIndex;
+  final ValueChanged<int>? onNavTap;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +34,7 @@ class RemindersScreen extends StatelessWidget {
           _Section(title: 'Other reminders', trailing: '1', children: const [_ReminderRow(title: 'Refill Omeprazole', subtitle: '30 Jan · One time')]),
         ],
       ),
+      bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
     );
   }
 }
