@@ -4,7 +4,6 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_button.dart';
 import '../../app/widgets/care_sync_card.dart';
-import '../../app/widgets/care_sync_chip.dart';
 import '../../app/widgets/care_sync_header.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
 
@@ -18,7 +17,15 @@ class MedicineInfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CareSyncHeader(title: 'Medicine info', titleSize: 18),
+      appBar: CareSyncHeader(
+        title: 'Medicine information',
+        titleSize: 17,
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [

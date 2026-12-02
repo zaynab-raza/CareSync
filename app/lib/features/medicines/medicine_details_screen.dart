@@ -17,7 +17,16 @@ class MedicineDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CareSyncHeader(title: 'Medicine details', titleSize: 18, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.maybePop(context))),
+      appBar: CareSyncHeader(
+        title: 'Medicine details',
+        titleSize: 18,
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        trailing: CareSyncIconButton(icon: Icons.more_horiz, tooltip: 'More', onPressed: () {}),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [

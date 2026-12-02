@@ -17,7 +17,20 @@ class RemindersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CareSyncHeader(title: 'Reminders'),
+      appBar: CareSyncHeader(
+        title: 'Reminders',
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        trailing: CareSyncIconButton(
+          icon: Icons.add,
+          filled: true,
+          tooltip: 'Add reminder',
+          onPressed: () {},
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [

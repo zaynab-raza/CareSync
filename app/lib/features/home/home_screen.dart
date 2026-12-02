@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
-import '../../app/widgets/care_sync_button.dart';
 import '../../app/widgets/care_sync_card.dart';
-import '../../app/widgets/care_sync_chip.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot "Home" (390x950). Real copy from the design file.
@@ -28,7 +26,7 @@ class HomeScreen extends StatelessWidget {
                   _HomeHeader(),
                   const SizedBox(height: CareSyncSpacing.section),
                   _DoseHero(),
-                  const SizedBox(height: CareSyncSpacing.section),
+                  const SizedBox(height: 29),
                   _QuickActions(),
                   const SizedBox(height: CareSyncSpacing.section),
                   _AppointmentRow(),
@@ -51,31 +49,60 @@ class _HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: CareSyncColors.ink,
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            CareSyncColors.headerDarkStart,
+            CareSyncColors.headerDarkMid,
+            CareSyncColors.headerDarkEnd,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 40, 20, 64),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('CareSync', style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+              const Icon(Icons.menu, size: 22, color: Colors.white),
+              const SizedBox(width: 11),
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: CareSyncColors.pale, shape: BoxShape.circle),
+                child: const Icon(Icons.add, size: 16, color: CareSyncColors.ink),
+              ),
+              const SizedBox(width: 11),
+              const Text('CareSync', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 19, color: Colors.white)),
               const Spacer(),
               _Chip(label: 'Health Card', light: true),
             ],
           ),
           const SizedBox(height: 18),
-          const Text('WEDNESDAY, 2 DECEMBER', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 9.5, letterSpacing: 1.2, color: CareSyncColors.accentMuted)),
-          const SizedBox(height: 4),
-          const Text('Good morning, User', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 24, color: Colors.white)),
-          const SizedBox(height: 14),
+          const Text('WEDNESDAY, 2 DECEMBER', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w700, fontSize: 8.5, letterSpacing: 1.2, color: CareSyncColors.accent)),
+          const SizedBox(height: 7),
+          const Text('Good morning, User', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 28, color: Colors.white)),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: CareSyncColors.inkDeep, borderRadius: BorderRadius.circular(14)),
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 17),
+            decoration: BoxDecoration(color: CareSyncColors.surface, borderRadius: BorderRadius.circular(999)),
             child: Row(children: const [
-              Icon(Icons.search, size: 16, color: CareSyncColors.accentMuted),
-              SizedBox(width: 10),
-              Expanded(child: Text('Find nearby doctor', style: TextStyle(fontFamily: 'InterTight', fontSize: 12, color: CareSyncColors.accentMuted))),
-              Icon(Icons.my_location, size: 16, color: CareSyncColors.accentMuted),
+              Icon(Icons.search, size: 16, color: CareSyncColors.inkFaint),
+              SizedBox(width: 11),
+              Expanded(child: Text('Find nearby doctor', style: TextStyle(fontFamily: 'InterTight', fontSize: 12.5, color: CareSyncColors.inkFaint))),
+              SizedBox(width: 6),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: CareSyncColors.pale, shape: BoxShape.circle),
+                  child: Icon(Icons.my_location, size: 14, color: CareSyncColors.ink),
+                ),
+              ),
             ]),
           ),
         ],
@@ -89,8 +116,9 @@ class _DoseHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: CareSyncCard(
-        padding: const EdgeInsets.all(20),
+      child: CareSyncCard.hero(
+        // Penpot: hero starts at y234 while the 260px header ends at y260.
+        margin: const EdgeInsets.only(top: -26),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -99,28 +127,28 @@ class _DoseHero extends StatelessWidget {
               Spacer(),
               _TimePill(label: '9:00 AM'),
             ]),
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
             Row(
               children: [
                 const _MedIcon(),
-                const SizedBox(width: 12),
+                const SizedBox(width: 13),
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Vitamin D3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 16, color: CareSyncColors.ink)),
-                    SizedBox(height: 2),
-                    Text('1 capsule · After breakfast', style: TextStyle(fontFamily: 'InterTight', fontSize: 11, color: CareSyncColors.inkMuted)),
+                    Text('Vitamin D3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 22, color: CareSyncColors.ink)),
+                    SizedBox(height: 4),
+                    Text('1 capsule · After breakfast', style: TextStyle(fontFamily: 'InterTight', fontSize: 10.5, color: CareSyncColors.inkMuted)),
                   ]),
                 ),
-                const _ProgressRing(label: '2/3'),
+                const _DoseBadge(label: '2/3'),
               ],
             ),
-            const SizedBox(height: 16),
-            CareSyncButton(label: 'Mark as taken', expanded: true, onPressed: () {}),
-            const SizedBox(height: 8),
+            const SizedBox(height: 20),
+            const _GradientPill(label: 'Mark as taken'),
+            const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-              Text('Snooze 15 min', style: TextStyle(fontFamily: 'InterTight', fontSize: 10, color: CareSyncColors.inkMuted)),
-              SizedBox(width: 18),
-              Text('Skip dose', style: TextStyle(fontFamily: 'InterTight', fontSize: 10, color: CareSyncColors.inkMuted)),
+              Text('Snooze 15 min', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 10.5, color: CareSyncColors.inkMuted)),
+              SizedBox(width: 30),
+              Text('Skip dose', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 10.5, color: CareSyncColors.inkMuted)),
             ]),
           ],
         ),
@@ -172,22 +200,24 @@ class _AppointmentRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: CareSyncCard(
+        radius: CareSyncRadius.lg,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(children: [
           Container(
-            width: 40, height: 44, alignment: Alignment.center,
-            decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(12)),
+            width: 34, height: 38, alignment: Alignment.center,
+            decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(10)),
             child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('DEC', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 8.5, color: CareSyncColors.inkMuted)),
-              Text('3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 15, color: CareSyncColors.ink)),
+              Text('DEC', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 7, color: CareSyncColors.ink)),
+              Text('3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 14, color: CareSyncColors.ink)),
             ]),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Appointment reminder', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 12, color: CareSyncColors.ink)),
+            Text('Appointment reminder', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 11.5, color: CareSyncColors.ink)),
             SizedBox(height: 2),
-            Text('Dr. Maya Chen · 10:30 AM', style: TextStyle(fontFamily: 'InterTight', fontSize: 10.5, color: CareSyncColors.inkMuted)),
+            Text('Dr. Maya Chen · Tomorrow, 10:30', style: TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
           ])),
-          const Icon(Icons.chevron_right, size: 18, color: CareSyncColors.inkMuted),
+          const Icon(Icons.chevron_right, size: 14, color: CareSyncColors.inkMuted),
         ]),
       ),
     );
@@ -251,9 +281,9 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: CareSyncColors.inkDeep, borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: const TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 10, color: Colors.white)),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      decoration: BoxDecoration(color: CareSyncColors.surface, borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: const TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 9.5, color: CareSyncColors.ink)),
     );
   }
 }
@@ -262,7 +292,7 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w700, fontSize: 8.5, letterSpacing: 1, color: CareSyncColors.accent));
+  Widget build(BuildContext context) => Text(text, style: const TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w700, fontSize: 8.5, letterSpacing: 1, color: CareSyncColors.inkMuted));
 }
 
 class _TimePill extends StatelessWidget {
@@ -270,7 +300,7 @@ class _TimePill extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(999)),
         child: Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 10, color: CareSyncColors.ink)),
       );
@@ -280,21 +310,48 @@ class _MedIcon extends StatelessWidget {
   const _MedIcon();
   @override
   Widget build(BuildContext context) => Container(
-        width: 44, height: 44, alignment: Alignment.center,
+        width: 40, height: 40, alignment: Alignment.center,
         decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(12)),
         child: const Icon(Icons.medication_outlined, size: 20, color: CareSyncColors.ink),
       );
 }
 
-class _ProgressRing extends StatelessWidget {
-  const _ProgressRing({required this.label});
+class _DoseBadge extends StatelessWidget {
+  const _DoseBadge({required this.label});
   final String label;
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 46, height: 46,
-        child: Stack(alignment: Alignment.center, children: [
-          CircularProgressIndicator(value: 2 / 3, strokeWidth: 4, backgroundColor: CareSyncColors.accentPale, valueColor: const AlwaysStoppedAnimation(CareSyncColors.ink)),
-          Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 10, color: CareSyncColors.ink)),
-        ]),
+  Widget build(BuildContext context) => Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            colors: [CareSyncColors.badgeStart, CareSyncColors.badgeEnd],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(color: CareSyncColors.pale),
+        ),
+        child: Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+      );
+}
+
+class _GradientPill extends StatelessWidget {
+  const _GradientPill({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: const LinearGradient(
+            colors: [CareSyncColors.actionStart, CareSyncColors.actionEnd],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 12.5, color: Colors.white)),
       );
 }

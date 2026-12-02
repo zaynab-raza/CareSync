@@ -20,7 +20,16 @@ class EmergencyCardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CareSyncHeader(title: 'Emergency card', titleSize: 18),
+      appBar: CareSyncHeader(
+        title: 'Emergency card',
+        titleSize: 18,
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        trailing: CareSyncIconButton(icon: Icons.share, tooltip: 'Share', onPressed: () {}),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [

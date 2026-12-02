@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
+import '../../app/widgets/care_sync_header.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot has no dedicated Explore board; "Find care" on Home maps here.
@@ -15,7 +16,7 @@ class ExploreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore')),
+      appBar: const CareSyncHeader(title: 'Explore'),
       body: Padding(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         child: Column(
