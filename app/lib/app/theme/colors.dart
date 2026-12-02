@@ -13,6 +13,10 @@ class CareSyncColors {
   /// Solid white surface (#ffffff).
   static const Color surface = Color(0xFFFFFFFF);
 
+  /// End of the soft white -> #f7fafe card gradient used by Penpot's
+  /// featured cards (dose hero, today's schedule).
+  static const Color surfaceGradientEnd = Color(0xFFF7FAFE);
+
   /// App background, pale blue (#dce8f7).
   static const Color background = Color(0xFFDCE8F7);
 
@@ -30,6 +34,19 @@ class CareSyncColors {
   /// Deep accent (#233a52 / #7f8fa3).
   static const Color inkDeep = Color(0xFF233A52);
   static const Color inkFaint = Color(0xFF7F8FA3);
+
+  /// Home header gradient (#0f2133 -> #1a2e44 -> #24405c in Penpot).
+  static const Color headerDarkStart = Color(0xFF0F2133);
+  static const Color headerDarkMid = Color(0xFF1A2E44);
+  static const Color headerDarkEnd = Color(0xFF24405C);
+
+  /// Dark circular action buttons (#26405a -> #152737 in Penpot).
+  static const Color actionStart = Color(0xFF26405A);
+  static const Color actionEnd = Color(0xFF152737);
+
+  /// Home dose badge (#2a4664 -> #16293c in Penpot).
+  static const Color badgeStart = Color(0xFF2A4664);
+  static const Color badgeEnd = Color(0xFF16293C);
 
   /// Critical / emergency highlight (used for severe allergy on Penpot).
   static const Color critical = Color(0xFF1A2E44); // replace with a red once a token exists
