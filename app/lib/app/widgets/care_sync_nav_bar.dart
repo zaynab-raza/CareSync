@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 
-/// Floating bottom navigation, matching Penpot `bottom-nav`.
-///
-/// Safe for system gesture/navigation insets ([SafeArea]) and won't clip
-/// horizontally ([Flexible] + `MainAxisSize.min` tiles).
+/// Floating bottom navigation from Penpot `bottom-nav`:
+/// 354x62 white pill, 26px radius, navy shadow, icon above label.
 class CareSyncNavBar extends StatelessWidget {
   const CareSyncNavBar({super.key, required this.currentIndex, this.onTap});
 
@@ -26,13 +25,13 @@ class CareSyncNavBar extends StatelessWidget {
       left: false,
       right: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        margin: const EdgeInsets.fromLTRB(18, 8, 18, 10),
         height: 62,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: CareSyncColors.surface,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4))],
+          borderRadius: BorderRadius.circular(CareSyncRadius.nav),
+          boxShadow: CareSyncShadow.nav,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -65,32 +64,31 @@ class _NavTile extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        width: active ? 63 : 58,
+        height: 54,
         decoration: BoxDecoration(
           color: active ? CareSyncColors.pale : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(CareSyncRadius.pill),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               active ? item.activeIcon : item.icon,
-              size: 18,
+              size: 19,
               color: active ? CareSyncColors.ink : CareSyncColors.inkMuted,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(height: 5),
             Flexible(
               child: Text(
                 item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 9.5,
-                  color: active ? CareSyncColors.ink : CareSyncColors.inkMuted,
-                ),
+                style: (active
+                        ? CareSyncTypography.navLabelActive
+                        : CareSyncTypography.navLabel)
+                    .copyWith(fontSize: 9.5),
               ),
             ),
           ],

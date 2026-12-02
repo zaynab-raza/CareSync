@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 
 enum CareSyncButtonVariant { filled, outline }
 
-/// CareSync button: filled ink or outline pill.
+/// CareSync button: dark gradient pill or white outline pill (Penpot).
 class CareSyncButton extends StatelessWidget {
   const CareSyncButton({
     super.key,
@@ -32,27 +33,34 @@ class CareSyncButton extends StatelessWidget {
         if (icon != null) ...[icon!, const SizedBox(width: 8)],
         Text(
           label,
-          style: TextStyle(
-            fontFamily: 'Manrope',
-            fontWeight: FontWeight.w700,
-            fontSize: 12.5,
+          style: CareSyncTypography.button.copyWith(
             color: filled ? CareSyncColors.surface : CareSyncColors.ink,
           ),
         ),
       ],
     );
 
-    final button = GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        constraints: const BoxConstraints(minHeight: 44),
-        decoration: BoxDecoration(
-          color: filled ? CareSyncColors.ink : CareSyncColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: filled ? null : Border.all(color: CareSyncColors.accentSoft),
+    final button = SizedBox(
+      height: 46,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CareSyncRadius.pill)),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: filled ? null : CareSyncColors.surface,
+            gradient: filled ? CareSyncGradients.darkAction : null,
+            borderRadius: BorderRadius.circular(CareSyncRadius.pill),
+            border: filled ? null : Border.all(color: CareSyncColors.background),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: content,
+            ),
+          ),
         ),
-        child: content,
       ),
     );
 
