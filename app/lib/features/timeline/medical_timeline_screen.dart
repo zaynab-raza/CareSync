@@ -18,7 +18,11 @@ class MedicalTimelineScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CareSyncHeader(title: 'Medical timeline', titleSize: 19),
+      appBar: CareSyncHeader(
+        title: 'Medical timeline',
+        titleSize: 19,
+        trailing: CareSyncIconButton(icon: Icons.filter_list, tooltip: 'Filter', onPressed: () {}),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [
