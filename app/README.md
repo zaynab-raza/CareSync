@@ -1,31 +1,28 @@
-# CareSync — Flutter app (generated from Penpot)
+# CareSync — Flutter app
 
-This `app/` directory was generated from the Penpot design file. Flutter SDK is not installed in the environment this was produced in; verify on your machine.
+Flutter implementation of the CareSync Penpot design (390×950 mobile boards). Built with Flutter 3.50.1 / Dart 3.14.0; other stable versions should work.
 
-## First run
+## Setup
 
 ```sh
-# 1. Make sure Flutter is installed (stable) — see ../docs/DEVELOPMENT_SETUP.md
-flutter doctor
-
-# 2. (Optional) turn this into a full Flutter project if you need android/, ios/, etc.
 cd app
-# flutter create .   # NOTE: reads pubspec, won't overwrite lib/
-
-# 3. Add fonts (the Penpot design uses Inter Tight + Manrope — Google Fonts).
-mkdir -p assets/fonts
-# Download InterTight-*.ttf and Manrope-*.ttf from https://fonts.google.com into assets/fonts/
-# (Regular / Medium 500 / SemiBold 600 / Bold 700 / ExtraBold 800)
-
-# 4. Fetch packages + verify
 flutter pub get
-flutter analyze
-flutter run
+flutter doctor          # Android SDK / browser tooling as needed
+flutter run             # connected device or web
 ```
 
-## What was converted
+Useful builds:
 
-Penpot **390×950** mobile screens → Flutter widgets:
+```sh
+flutter build apk --release      # app/build/app/outputs/flutter-apk/app-release.apk
+flutter build web --release      # app/build/web (serve with any static server)
+flutter analyze                  # no errors; a few Flutter 3.50 deprecation infos
+flutter test
+```
+
+The project includes `android/` and `web/` runners. Fonts (Inter Tight + Manrope) are bundled under `assets/fonts/` and declared in `pubspec.yaml`.
+
+## Screens
 
 | Penpot board | Flutter screen | Route |
 |---|---|---|
@@ -36,17 +33,28 @@ Penpot **390×950** mobile screens → Flutter widgets:
 | Emergency card | `lib/features/emergency/emergency_card_screen.dart` | `/emergency` |
 | Reminders | `lib/features/reminders/reminders_screen.dart` | `/reminders` |
 | Medicine info | `lib/features/medicine_info/medicine_info_screen.dart` | `/medicine-info` |
+| (no board) | `lib/features/explore/explore_screen.dart` | `/explore` |
 
-### Design system
-- `lib/app/theme/colors.dart` — palette extracted from Penpot (most-used colors: `#1a2e44`, `#5b6b80`, `#ffffff`, `#e1edfe`, `#c9ddf4`, `#dce8f7`, `#9fb8d4`, `#afc6de`, `#233a52`, `#7f8fa3`).
-- `lib/app/theme/app_theme.dart` — `ColorScheme`, `TextTheme`, spacing (`CareSyncSpacing.section = 18` "breathing room", `page = 20`), radius, fonts (**InterTight** body + **Manrope** display).
-- Reusable widgets: `CareSyncCard`, `CareSyncButton`, `CareSyncChip`, `CareSyncNavBar`, `CareSyncHeader`.
+Bottom nav maps Home `/`, Medicines `/medicines`, Records `/timeline`, Explore `/explore`.
 
-## Honest caveats
+## Design system
 
-- **Copy + structure are accurate** (read from Penpot layers); **layout is approximate**, not pixel-perfect. Half-pixel sizes (8.5/9.5px) are kept but Flutter text metrics differ from Penpot.
-- **No data layer yet.** Screens are static. State management, local DB, notifications, etc. are still "To be finalized" in `../docs/ARCHITECTURE.md`. Hooks/TODOs are implicit.
-- **No real assets.** Icons use Material `Icons.*`; Penpot shapes/images aren't exported. Export SVGs from Penpot for exact icons (`flutter_svg` is already in `pubspec`).
-- **Sample placeholder data** from the Penpot file is hard-coded (e.g. "Your Name", "Penicillin", "Dr. Maya Chen"). Replace with real models.
-- **Accessibility**: Penpot used ~8.5px text and light-gray on light contrast in places; re-check WCAG AA. Emergency "Severe reaction" needs a real highlight colour (see note in `emergency_card_screen.dart`).
-- **Group 2 scope** (`../docs/WORK_DIVISION.md`): Medicines, reminders, dose tracking, adherence, expiry, emergency card, personal health log. Note Penpot's `refill-card` — **refill management is out of scope** per `../docs/FEATURES.md`.
+Penpot has no named color/typography styles or tokens, so the theme was derived from the shapes:
+
+- `lib/app/theme/colors.dart` — navy `#1A2E44` palette, `#E1EDFE` screen fill, gradients.
+- `lib/app/theme/app_theme.dart` — `CareSyncTypography` (Manrope display, Inter Tight body), `CareSyncSpacing`, `CareSyncRadius`, `CareSyncShadow`, `CareSyncGradients`.
+- Shared widgets in `lib/app/widgets/`: `CareSyncCard` (standard/raised/hero), `CareSyncButton` (dark gradient pill/outline), `CareSyncChip`, `CareSyncHeader`, `CareSyncNavBar`.
+
+## Current state / caveats
+
+- Static UI only. No data layer, state management, notifications, scanner, maps, or backend yet.
+- Sample copy is hard-coded ("Your Name", "Penicillin", "Dr. Maya Chen", etc.).
+- Icons are Material placeholders; Penpot SVGs have not been exported (`flutter_svg` is already a dependency).
+- Layout is being aligned element-by-element; small text-metric differences between Flutter and Penpot remain.
+- The Android APK is debug-signed — fine for testing, not for Play Store. No signing keys are in the repo.
+- Refill management is out of scope even though Penpot contains a refill card. The "severe reaction" emergency highlight still needs a real critical color token.
+- Accessibility: some Penpot text is ~8.5px / low contrast; re-check WCAG AA before release.
+
+## Releases
+
+Alpha builds are published on the [GitHub Releases page](https://github.com/zaynab-raza/CareSync/releases). Binaries are never committed to the repo.
