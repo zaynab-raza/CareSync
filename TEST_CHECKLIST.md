@@ -4,7 +4,7 @@ Interactive QA checklist. Tick a box (`- [x]`) as each case passes during final 
 Add a note under any failed case with what you saw.
 
 **Build under test:** web at `http://10.120.140.239:8080` (or the latest `flutter build web --release`).
-**Branch:** `Hanan` (local only). **Data:** stored in browser local storage via `shared_preferences`.
+**Branch:** `feature/member-2-medicines`. **Data:** stored in browser local storage via `shared_preferences`.
 
 ---
 
