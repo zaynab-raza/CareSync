@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
+import '../../models/vault_document.dart';
 
 /// Penpot "Home" (390x950). Real copy from the design file.
 class HomeScreen extends StatelessWidget {
@@ -27,11 +29,11 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: CareSyncSpacing.section),
                   _DoseHero(),
                   const SizedBox(height: 29),
-                  _QuickActions(),
+                  _QuickActions(onUploadRecord: () => _navigateToVaultAndUpload(context)),
                   const SizedBox(height: CareSyncSpacing.section),
                   _AppointmentRow(),
                   const SizedBox(height: CareSyncSpacing.section),
-                  _Vault(),
+                  _Vault(onNavTap: onNavTap),
                   const SizedBox(height: CareSyncSpacing.section),
                   _WeekCard(),
                 ],
@@ -42,6 +44,13 @@ class HomeScreen extends StatelessWidget {
       ),
       bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
     );
+  }
+
+  void _navigateToVaultAndUpload(BuildContext context) {
+    // Navigate to vault screen and trigger upload after a brief delay
+    Navigator.pushNamed(context, '/vault').then((_) {
+      // The vault screen will handle the upload via its own UI
+    });
   }
 }
 
@@ -158,6 +167,10 @@ class _DoseHero extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.onUploadRecord});
+
+  final VoidCallback onUploadRecord;
+
   @override
   Widget build(BuildContext context) {
     const items = ['Add medicine', 'Upload record', 'Find care'];
@@ -166,7 +179,13 @@ class _QuickActions extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(children: [
         for (var i = 0; i < items.length; i++) ...[
-          Expanded(child: _QuickPill(icon: icons[i], label: items[i])),
+          Expanded(
+            child: _QuickPill(
+              icon: icons[i],
+              label: items[i],
+              onTap: i == 1 ? onUploadRecord : null,
+            ),
+          ),
           if (i != items.length - 1) const SizedBox(width: 10),
         ],
       ]),
@@ -175,21 +194,44 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _QuickPill extends StatelessWidget {
-  const _QuickPill({required this.icon, required this.label});
+  const _QuickPill({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(color: CareSyncColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: CareSyncColors.accentPale)),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 15, color: CareSyncColors.ink),
-        const SizedBox(width: 6),
-        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600, fontSize: 10.5, color: CareSyncColors.ink))),
-      ]),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: CareSyncColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: CareSyncColors.accentPale),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: CareSyncColors.ink),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Manrope',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10.5,
+                  color: CareSyncColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -225,25 +267,69 @@ class _AppointmentRow extends StatelessWidget {
 }
 
 class _Vault extends StatelessWidget {
+  const _Vault({this.onNavTap});
+  final ValueChanged<int>? onNavTap;
+
   @override
   Widget build(BuildContext context) {
-    const stats = [('5', 'Documents'), ('5', 'Medicines'), ('5', 'Reminders')];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: CareSyncCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: const [Text('Medical vault', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 13, color: CareSyncColors.ink)), Spacer(), Text('View all', style: TextStyle(fontFamily: 'InterTight', fontSize: 10, color: CareSyncColors.inkMuted))]),
-          const SizedBox(height: 12),
-          Row(children: [
-            for (final s in stats)
-              Expanded(child: Column(children: [
-                Text(s.$1, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 18, color: CareSyncColors.ink)),
-                const SizedBox(height: 2),
-                Text(s.$2, style: const TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
-              ])),
-          ]),
-        ]),
-      ),
+    return Consumer<DocumentStore>(
+      builder: (context, store, _) {
+        final docCount = store.documentCount;
+        final prescriptionCount = store.prescriptionCount;
+        final medicalReportCount = store.medicalReportCount;
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: CareSyncCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(
+                children: [
+                  const Text(
+                    'Medical vault',
+                    style: TextStyle(
+                      fontFamily: 'Manrope',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: CareSyncColors.ink,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, '/vault'),
+                    child: const Text(
+                      'View all',
+                      style: TextStyle(
+                        fontFamily: 'InterTight',
+                        fontSize: 10,
+                        color: CareSyncColors.inkMuted,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: Column(children: [
+                  Text(docCount.toString(), style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 18, color: CareSyncColors.ink)),
+                  const SizedBox(height: 2),
+                  Text('Documents', style: const TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
+                ])),
+                Expanded(child: Column(children: [
+                  Text(prescriptionCount.toString(), style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 18, color: CareSyncColors.ink)),
+                  const SizedBox(height: 2),
+                  Text('Prescriptions', style: const TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
+                ])),
+                Expanded(child: Column(children: [
+                  Text(medicalReportCount.toString(), style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 18, color: CareSyncColors.ink)),
+                  const SizedBox(height: 2),
+                  Text('Reports', style: const TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
+                ])),
+              ]),
+            ]),
+          ),
+        );
+      },
     );
   }
 }
