@@ -17,7 +17,15 @@ class MedicinesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CareSyncHeader(title: 'Medicines'),
+      appBar: CareSyncHeader(
+        title: 'Medicines',
+        trailing: CareSyncIconButton(
+          icon: Icons.add,
+          filled: true,
+          tooltip: 'Add medicine',
+          onPressed: () {},
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [
@@ -67,7 +75,7 @@ class _Schedule extends StatelessWidget {
       ('9:00 AM', 'Vitamin D3', '1 capsule', 'Take now', true),
       ('9:00 PM', 'Magnesium', '1 tablet', 'Upcoming', false),
     ];
-    return CareSyncCard(
+    return CareSyncCard.raised(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: const [Text("Today's schedule", style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 15.5, color: CareSyncColors.ink)), Spacer(), Text('2 of 3 taken', style: TextStyle(fontFamily: 'InterTight', fontSize: 10.5, color: CareSyncColors.inkMuted))]),
         const SizedBox(height: 6),

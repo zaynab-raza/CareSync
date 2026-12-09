@@ -5,15 +5,28 @@ import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_button.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_header.dart';
+import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot "Medicine details".
 class MedicineDetailsScreen extends StatelessWidget {
-  const MedicineDetailsScreen({super.key});
+  const MedicineDetailsScreen({super.key, this.navIndex = 1, this.onNavTap});
+
+  final int navIndex;
+  final ValueChanged<int>? onNavTap;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CareSyncHeader(title: 'Medicine details', titleSize: 18, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.maybePop(context))),
+      appBar: CareSyncHeader(
+        title: 'Medicine details',
+        titleSize: 18,
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        trailing: CareSyncIconButton(icon: Icons.more_horiz, tooltip: 'More', onPressed: () {}),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [
@@ -30,6 +43,7 @@ class MedicineDetailsScreen extends StatelessWidget {
           CareSyncButton(label: 'Edit medicine', expanded: true, onPressed: () {}),
         ],
       ),
+      bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
     );
   }
 }

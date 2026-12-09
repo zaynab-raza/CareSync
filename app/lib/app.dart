@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app/theme/app_theme.dart';
 import 'features/emergency/emergency_card_screen.dart';
+import 'features/explore/explore_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/medicine_info/medicine_info_screen.dart';
 import 'features/medicines/medicine_details_screen.dart';
@@ -10,6 +11,10 @@ import 'features/reminders/reminders_screen.dart';
 import 'features/timeline/medical_timeline_screen.dart';
 
 /// CareSync app shell + routes. One route per Penpot board.
+///
+/// Bottom nav (CareSyncNavBar) is wired to real navigation:
+///   0 Home -> /            1 Medicines -> /medicines
+///   2 Records -> /timeline  3 Explore -> /explore
 class CareSyncApp extends StatefulWidget {
   const CareSyncApp({super.key});
 
@@ -18,7 +23,11 @@ class CareSyncApp extends StatefulWidget {
 }
 
 class _CareSyncAppState extends State<CareSyncApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   int _navIndex = 0;
+
+  /// Bottom-nav routes, in nav order.
+  static const List<String> _navRoutes = ['/', '/medicines', '/timeline', '/explore'];
 
   /// Penpot board names -> Flutter screens.
   static const List<_Route> routes = [
@@ -29,29 +38,39 @@ class _CareSyncAppState extends State<CareSyncApp> {
     _Route('/emergency', 'Emergency card'),
     _Route('/reminders', 'Reminders'),
     _Route('/medicine-info', 'Medicine info'),
+    _Route('/explore', 'Explore'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'CareSync',
       theme: CareSyncTheme.light(),
       initialRoute: '/',
       routes: {
         '/': (_) => HomeScreen(navIndex: _navIndex, onNavTap: _onNavTap),
         '/medicines': (_) => MedicinesScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines/details': (_) => const MedicineDetailsScreen(),
+        '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
         '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/emergency': (_) => const EmergencyCardScreen(),
-        '/reminders': (_) => const RemindersScreen(),
-        '/medicine-info': (_) => const MedicineInfoScreen(),
+        '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+        '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+        '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+        '/explore': (_) => ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap),
       },
     );
   }
 
   void _onNavTap(int index) {
-    // Home=0 Medicines=1 Records=2 Explore=3. Only the two designed screens have routes.
+    // Home=0 Medicines=1 Records=2 Explore=3.
+    if (index < 0 || index >= _navRoutes.length) return;
     setState(() => _navIndex = index);
+
+    final navigator = _navigatorKey.currentState;
+    final route = _navRoutes[index];
+
+    // Avoid stacking the same route repeatedly.
+    navigator?.pushNamed(route);
   }
 }
 

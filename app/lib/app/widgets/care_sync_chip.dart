@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 
 /// Small pill chip. `active` => ink fill, else pale.
@@ -18,17 +19,14 @@ class CareSyncChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
         color: active ? CareSyncColors.ink : CareSyncColors.pale,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontFamily: 'InterTight',
-          fontWeight: FontWeight.w600,
-          fontSize: 10.5,
+        style: CareSyncTypography.chip.copyWith(
           color: active ? CareSyncColors.surface : CareSyncColors.inkMuted,
         ),
       ),

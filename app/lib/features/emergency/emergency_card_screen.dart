@@ -4,6 +4,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_header.dart';
+import '../../app/widgets/care_sync_nav_bar.dart';
 
 /// Penpot "Emergency card". Member 2 (docs/WORK_DIVISION.md).
 ///
@@ -11,12 +12,24 @@ import '../../app/widgets/care_sync_header.dart';
 /// reaction" should be the loudest element. Wire critical severity to a real
 /// highlight colour once the token system lands.
 class EmergencyCardScreen extends StatelessWidget {
-  const EmergencyCardScreen({super.key});
+  const EmergencyCardScreen({super.key, this.navIndex = 0, this.onNavTap});
+
+  final int navIndex;
+  final ValueChanged<int>? onNavTap;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CareSyncHeader(title: 'Emergency card', titleSize: 18),
+      appBar: CareSyncHeader(
+        title: 'Emergency card',
+        titleSize: 18,
+        leading: CareSyncIconButton(
+          icon: Icons.arrow_back_ios_new,
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        trailing: CareSyncIconButton(icon: Icons.share, tooltip: 'Share', onPressed: () {}),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(CareSyncSpacing.page),
         children: [
@@ -31,6 +44,7 @@ class EmergencyCardScreen extends StatelessWidget {
           _Qr(),
         ],
       ),
+      bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
     );
   }
 }
