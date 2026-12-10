@@ -8,11 +8,24 @@ import '../../app/widgets/care_sync_nav_bar.dart';
 import '../../models/vault_document.dart';
 
 /// Penpot "Home" (390x950). Real copy from the design file.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.navIndex = 0, this.onNavTap});
 
   final int navIndex;
   final ValueChanged<int>? onNavTap;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +38,21 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _HomeHeader(),
+                  _HomeHeader(
+                    searchController: _searchController,
+                    onSearchSubmitted: _submitHomeSearch,
+                  ),
                   const SizedBox(height: CareSyncSpacing.section),
                   _DoseHero(),
                   const SizedBox(height: 29),
-                  _QuickActions(onUploadRecord: () => _navigateToVaultAndUpload(context)),
+                  _QuickActions(
+                    onUploadRecord: () => _navigateToVaultAndUpload(context),
+                    onFindCare: () => Navigator.pushNamed(context, '/explore'),
+                  ),
                   const SizedBox(height: CareSyncSpacing.section),
                   _AppointmentRow(),
                   const SizedBox(height: CareSyncSpacing.section),
-                  _Vault(onNavTap: onNavTap),
+                  _Vault(onNavTap: widget.onNavTap),
                   const SizedBox(height: CareSyncSpacing.section),
                   _WeekCard(),
                 ],
@@ -42,8 +61,15 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: CareSyncNavBar(currentIndex: navIndex, onTap: onNavTap),
+      bottomNavigationBar: CareSyncNavBar(currentIndex: widget.navIndex, onTap: widget.onNavTap),
     );
+  }
+
+  /// Opens Healthcare Finder, passing the trimmed query when
+  /// non-empty. No location/API request is triggered from Home.
+  void _submitHomeSearch(String value) {
+    final query = value.trim();
+    Navigator.pushNamed(context, '/explore', arguments: query.isEmpty ? null : query);
   }
 
   void _navigateToVaultAndUpload(BuildContext context) {
@@ -55,6 +81,11 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({this.searchController, this.onSearchSubmitted});
+
+  final TextEditingController? searchController;
+  final ValueChanged<String>? onSearchSubmitted;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -99,11 +130,24 @@ class _HomeHeader extends StatelessWidget {
             height: 46,
             padding: const EdgeInsets.symmetric(horizontal: 17),
             decoration: BoxDecoration(color: CareSyncColors.surface, borderRadius: BorderRadius.circular(999)),
-            child: Row(children: const [
-              Icon(Icons.search, size: 16, color: CareSyncColors.inkFaint),
-              SizedBox(width: 11),
-              Expanded(child: Text('Find nearby doctor', style: TextStyle(fontFamily: 'InterTight', fontSize: 12.5, color: CareSyncColors.inkFaint))),
-              SizedBox(width: 6),
+            child: Row(children: [
+              const Icon(Icons.search, size: 16, color: CareSyncColors.inkFaint),
+              const SizedBox(width: 11),
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  onSubmitted: onSearchSubmitted,
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    hintText: 'Find nearby doctor',
+                    hintStyle: TextStyle(fontFamily: 'InterTight', fontSize: 12.5, color: CareSyncColors.inkFaint),
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  style: const TextStyle(fontFamily: 'InterTight', fontSize: 12.5, color: CareSyncColors.ink),
+                ),
+              ),
+              const SizedBox(width: 6),
               SizedBox(
                 width: 28,
                 height: 28,
@@ -167,9 +211,10 @@ class _DoseHero extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onUploadRecord});
+  const _QuickActions({required this.onUploadRecord, required this.onFindCare});
 
   final VoidCallback onUploadRecord;
+  final VoidCallback onFindCare;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +228,7 @@ class _QuickActions extends StatelessWidget {
             child: _QuickPill(
               icon: icons[i],
               label: items[i],
-              onTap: i == 1 ? onUploadRecord : null,
+              onTap: i == 1 ? onUploadRecord : (i == 2 ? onFindCare : null),
             ),
           ),
           if (i != items.length - 1) const SizedBox(width: 10),

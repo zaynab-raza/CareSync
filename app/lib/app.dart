@@ -63,7 +63,14 @@ class _CareSyncAppState extends State<CareSyncApp> {
           '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-          '/explore': (_) => ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/explore': (context) {
+      final argument = ModalRoute.of(context)?.settings.arguments;
+      return ExploreScreen(
+        navIndex: _navIndex,
+        onNavTap: _onNavTap,
+        initialQuery: argument is String ? argument : null,
+      );
+    },
         },
       ),
     );
