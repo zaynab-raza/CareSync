@@ -33,28 +33,28 @@ class CareSyncRadius {
   static const double pill = 999;
 }
 
-/// Shadows measured from Penpot. All use the navy ink tint (#1A2E44).
+/// Shadows measured from Penpot. All use the deep navy tint (#172C40).
 class CareSyncShadow {
   const CareSyncShadow._();
 
   /// Most common: dy 4, blur 14, opacity .06 (58 uses).
   static const List<BoxShadow> standard = [
-    BoxShadow(color: Color(0x0F1A2E44), blurRadius: 14, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0F172C40), blurRadius: 14, offset: Offset(0, 4)),
   ];
 
   /// Featured cards: dy 6, blur 20, opacity .08.
   static const List<BoxShadow> raised = [
-    BoxShadow(color: Color(0x141A2E44), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x14172C40), blurRadius: 20, offset: Offset(0, 6)),
   ];
 
   /// Home dose hero: dy 10, blur 28, opacity .14.
   static const List<BoxShadow> hero = [
-    BoxShadow(color: Color(0x241A2E44), blurRadius: 28, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x24172C40), blurRadius: 28, offset: Offset(0, 10)),
   ];
 
   /// Floating bottom nav: dy 5, blur 12, opacity .2.
   static const List<BoxShadow> nav = [
-    BoxShadow(color: Color(0x331A2E44), blurRadius: 12, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x33172C40), blurRadius: 12, offset: Offset(0, 5)),
   ];
 }
 
@@ -62,7 +62,7 @@ class CareSyncShadow {
 class CareSyncGradients {
   const CareSyncGradients._();
 
-  /// Primary dark action button (#26405a -> #152737).
+  /// Primary button gradient, deep navy.
   static const LinearGradient darkAction = LinearGradient(
     colors: [CareSyncColors.actionStart, CareSyncColors.actionEnd],
     begin: Alignment.topLeft,
@@ -76,7 +76,7 @@ class CareSyncGradients {
     end: Alignment.bottomRight,
   );
 
-  /// Home header (#0f2133 -> #1a2e44 -> #24405c).
+  /// Home header, deep navy gradient.
   static const LinearGradient darkHeader = LinearGradient(
     colors: [
       CareSyncColors.headerDarkStart,
@@ -87,7 +87,7 @@ class CareSyncGradients {
     end: Alignment.bottomRight,
   );
 
-  /// Dose progress badge (#2a4664 -> #16293c).
+  /// Dose progress badge, deep navy.
   static const LinearGradient doseBadge = LinearGradient(
     colors: [CareSyncColors.badgeStart, CareSyncColors.badgeEnd],
     begin: Alignment.topLeft,
@@ -172,7 +172,7 @@ class CareSyncTheme {
       onSecondary: CareSyncColors.ink,
       surface: CareSyncColors.surface,
       onSurface: CareSyncColors.ink,
-      background: CareSyncColors.pale,
+      background: CareSyncColors.ice,
       onBackground: CareSyncColors.ink,
       error: CareSyncColors.critical,
     );
@@ -193,8 +193,8 @@ class CareSyncTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      // Penpot screen boards are filled #e1edfe.
-      scaffoldBackgroundColor: CareSyncColors.pale,
+      // Ice blue main background.
+      scaffoldBackgroundColor: CareSyncColors.ice,
       textTheme: textTheme,
       cardTheme: CardThemeData(
         color: CareSyncColors.surface,

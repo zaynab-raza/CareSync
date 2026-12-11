@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/colors.dart';
+import '../../app/widgets/care_sync_button.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
+import '../../data/care_sync_store.dart';
 
-/// Penpot "Home" (390x950). Real copy from the design file.
+/// Penpot "Home" (390x950). Member 2 dose data is live; other cards are
+/// Member 1 / shared placeholders and are intentionally left untouched.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.navIndex = 0, this.onNavTap});
+  const HomeScreen({super.key, required this.store, this.navIndex = 0, this.onNavTap});
 
+  final CareSyncStore store;
   final int navIndex;
   final ValueChanged<int>? onNavTap;
 
@@ -25,7 +29,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   _HomeHeader(),
                   const SizedBox(height: CareSyncSpacing.section),
-                  _DoseHero(),
+                  _DoseHero(store: store),
                   const SizedBox(height: 29),
                   _QuickActions(),
                   const SizedBox(height: CareSyncSpacing.section),
@@ -33,7 +37,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: CareSyncSpacing.section),
                   _Vault(),
                   const SizedBox(height: CareSyncSpacing.section),
-                  _WeekCard(),
+                  _WeekCard(store: store),
                 ],
               ),
             ),
@@ -112,45 +116,83 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _DoseHero extends StatelessWidget {
+  const _DoseHero({required this.store});
+
+  final CareSyncStore store;
+
   @override
   Widget build(BuildContext context) {
+    final doses = store.todaysDoses;
+    final pending = doses.where((d) => d.status == DoseStatus.pending).toList();
+    final dose = pending.isEmpty ? (doses.isEmpty ? null : doses.first) : pending.first;
+    final medicine = dose == null ? null : store.medicineFor(dose);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: CareSyncCard.hero(
-        // Penpot: hero starts at y234 while the 260px header ends at y260.
-        margin: const EdgeInsets.only(top: -26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: const [
-              _SectionLabel('NEXT DOSE'),
-              Spacer(),
-              _TimePill(label: '9:00 AM'),
+      // Penpot: hero starts at y234 while the 260px header ends at y260.
+      // CareSyncCard applies its margin as Padding, which cannot be negative,
+      // so the overlap is expressed as a translate instead.
+      child: Transform.translate(
+        offset: const Offset(0, -26),
+        child: CareSyncCard.hero(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const _SectionLabel('NEXT DOSE'),
+              const Spacer(),
+              if (dose != null)
+                _TimePill(label: formatDoseTime(dose.time.hour * 60 + dose.time.minute)),
             ]),
             const SizedBox(height: 20),
-            Row(
-              children: [
+            if (dose == null || medicine == null)
+              const Text(
+                'No doses scheduled. Add a medicine with schedule times to get started.',
+                style: TextStyle(fontFamily: 'InterTight', fontSize: 12, color: CareSyncColors.inkMuted),
+              )
+            else ...[
+              Row(children: [
                 const _MedIcon(),
                 const SizedBox(width: 13),
-                const Expanded(
+                Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Vitamin D3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 22, color: CareSyncColors.ink)),
-                    SizedBox(height: 4),
-                    Text('1 capsule · After breakfast', style: TextStyle(fontFamily: 'InterTight', fontSize: 10.5, color: CareSyncColors.inkMuted)),
+                    Text(medicine.name,
+                        style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 22, color: CareSyncColors.ink)),
+                    const SizedBox(height: 4),
+                    Text(
+                      [medicine.dosage, medicine.instructions].where((s) => s.isNotEmpty).join(' · '),
+                      style: const TextStyle(fontFamily: 'InterTight', fontSize: 10.5, color: CareSyncColors.inkMuted),
+                    ),
                   ]),
                 ),
-                const _DoseBadge(label: '2/3'),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const _GradientPill(label: 'Mark as taken'),
-            const SizedBox(height: 20),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
-              Text('Snooze 15 min', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 10.5, color: CareSyncColors.inkMuted)),
-              SizedBox(width: 30),
-              Text('Skip dose', style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w600, fontSize: 10.5, color: CareSyncColors.inkMuted)),
-            ]),
-          ],
+                _DoseBadge(label: dose.status.label),
+              ]),
+              const SizedBox(height: 20),
+              if (dose.status != DoseStatus.taken)
+                CareSyncButton(
+                  label: 'Mark as taken',
+                  expanded: true,
+                  onPressed: () => store.setDoseStatus(medicine.id, dose.id, DoseStatus.taken),
+                ),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                TextButton(
+                  onPressed: () => store.setDoseStatus(medicine.id, dose.id, DoseStatus.snoozed),
+                  child: const Text('Snooze 15 min'),
+                ),
+                TextButton(
+                  onPressed: () => store.setDoseStatus(medicine.id, dose.id, DoseStatus.skipped),
+                  child: const Text('Skip dose'),
+                ),
+              ]),
+            ],
+            if (dose == null) ...[
+              const SizedBox(height: 16),
+              CareSyncButton(
+                label: 'Add medicine',
+                expanded: true,
+                onPressed: () => Navigator.of(context).pushNamed('/medicines'),
+              ),
+            ],
+          ]),
         ),
       ),
     );
@@ -249,17 +291,22 @@ class _Vault extends StatelessWidget {
 }
 
 class _WeekCard extends StatelessWidget {
+  const _WeekCard({required this.store});
+
+  final CareSyncStore store;
+
   @override
   Widget build(BuildContext context) {
     const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final percent = (store.adherence7Days * 100).round();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: CareSyncCard(
         child: Row(children: [
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('This week', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 12.5, color: CareSyncColors.ink)),
-            SizedBox(height: 2),
-            Text('6 of 7 doses taken', style: TextStyle(fontFamily: 'InterTight', fontSize: 10, color: CareSyncColors.inkMuted)),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('This week', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 12.5, color: CareSyncColors.ink)),
+            const SizedBox(height: 2),
+            Text('$percent% of doses taken', style: const TextStyle(fontFamily: 'InterTight', fontSize: 10, color: CareSyncColors.inkMuted)),
           ]),
           const Spacer(),
           for (final d in days)
@@ -334,24 +381,5 @@ class _DoseBadge extends StatelessWidget {
           border: Border.all(color: CareSyncColors.pale),
         ),
         child: Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
-      );
-}
-
-class _GradientPill extends StatelessWidget {
-  const _GradientPill({required this.label});
-  final String label;
-  @override
-  Widget build(BuildContext context) => Container(
-        height: 46,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          gradient: const LinearGradient(
-            colors: [CareSyncColors.actionStart, CareSyncColors.actionEnd],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Text(label, style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 12.5, color: Colors.white)),
       );
 }

@@ -13,7 +13,7 @@ enum CareSyncCardStyle { standard, raised, hero }
 
 /// White rounded card used across CareSync.
 ///
-/// "Floating" card: the Penpot shadow (navy #1A2E44, never black), a slight
+/// "Floating" card: the Penpot shadow (deep navy #172C40, never black), a slight
 /// lift + stronger shadow on hover (web/desktop), and `InkWell` press feedback
 /// on tap. [margin] defaults to zero — spacing is applied by the caller.
 class CareSyncCard extends StatefulWidget {
@@ -98,7 +98,7 @@ class _CareSyncCardState extends State<CareSyncCard> {
         CareSyncCardStyle.standard => CareSyncShadow.raised,
         CareSyncCardStyle.raised => CareSyncShadow.hero,
         CareSyncCardStyle.hero => const [
-            BoxShadow(color: Color(0x331A2E44), blurRadius: 34, offset: Offset(0, 12)),
+            BoxShadow(color: Color(0x33172C40), blurRadius: 34, offset: Offset(0, 12)),
           ],
       };
 

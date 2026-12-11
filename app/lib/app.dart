@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app/theme/app_theme.dart';
+import 'data/care_sync_store.dart';
 import 'features/emergency/emergency_card_screen.dart';
 import 'features/explore/explore_screen.dart';
+import 'features/health_log/health_log_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/medicine_info/medicine_info_screen.dart';
 import 'features/medicines/medicine_details_screen.dart';
@@ -10,13 +12,12 @@ import 'features/medicines/medicines_screen.dart';
 import 'features/reminders/reminders_screen.dart';
 import 'features/timeline/medical_timeline_screen.dart';
 
-/// CareSync app shell + routes. One route per Penpot board.
-///
-/// Bottom nav (CareSyncNavBar) is wired to real navigation:
-///   0 Home -> /            1 Medicines -> /medicines
-///   2 Records -> /timeline  3 Explore -> /explore
+/// CareSync app shell. Member 1 (records/timeline/discovery) screens stay as-is;
+/// Member 2 (medicines/reminders/emergency/health log) are backed by [store].
 class CareSyncApp extends StatefulWidget {
-  const CareSyncApp({super.key});
+  const CareSyncApp({super.key, required this.store});
+
+  final CareSyncStore store;
 
   @override
   State<CareSyncApp> createState() => _CareSyncAppState();
@@ -26,20 +27,7 @@ class _CareSyncAppState extends State<CareSyncApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   int _navIndex = 0;
 
-  /// Bottom-nav routes, in nav order.
   static const List<String> _navRoutes = ['/', '/medicines', '/timeline', '/explore'];
-
-  /// Penpot board names -> Flutter screens.
-  static const List<_Route> routes = [
-    _Route('/', 'Home'),
-    _Route('/medicines', 'Medicines'),
-    _Route('/medicines/details', 'Medicine details'),
-    _Route('/timeline', 'Medical timeline'),
-    _Route('/emergency', 'Emergency card'),
-    _Route('/reminders', 'Reminders'),
-    _Route('/medicine-info', 'Medicine info'),
-    _Route('/explore', 'Explore'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -48,35 +36,54 @@ class _CareSyncAppState extends State<CareSyncApp> {
       title: 'CareSync',
       theme: CareSyncTheme.light(),
       initialRoute: '/',
-      routes: {
-        '/': (_) => HomeScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines': (_) => MedicinesScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/explore': (_) => ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-      },
+      onGenerateRoute: _onGenerateRoute,
     );
   }
 
+  Route<dynamic> _onGenerateRoute(RouteSettings settings) {
+    final store = widget.store;
+    Widget screen;
+    switch (settings.name) {
+      case '/':
+        screen = HomeScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/medicines':
+        screen = MedicinesScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/medicines/details':
+        screen = MedicineDetailsScreen(
+          store: store,
+          medicineId: settings.arguments as String? ?? '',
+          navIndex: _navIndex,
+          onNavTap: _onNavTap,
+        );
+      case '/timeline':
+        screen = MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/emergency':
+        screen = EmergencyCardScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/reminders':
+        screen = RemindersScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/medicine-info':
+        screen = MedicineInfoScreen(
+          store: store,
+          medicineId: settings.arguments as String?,
+          navIndex: _navIndex,
+          onNavTap: _onNavTap,
+        );
+      case '/health-log':
+        screen = HealthLogScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+      case '/explore':
+        screen = ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap);
+      default:
+        screen = HomeScreen(store: store, navIndex: _navIndex, onNavTap: _onNavTap);
+    }
+    return MaterialPageRoute(builder: (_) => screen, settings: settings);
+  }
+
   void _onNavTap(int index) {
-    // Home=0 Medicines=1 Records=2 Explore=3.
     if (index < 0 || index >= _navRoutes.length) return;
     setState(() => _navIndex = index);
-
-    final navigator = _navigatorKey.currentState;
-    final route = _navRoutes[index];
-
-    // Avoid stacking the same route repeatedly.
-    navigator?.pushNamed(route);
+    _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      _navRoutes[index],
+      (route) => false,
+    );
   }
-}
-
-class _Route {
-  const _Route(this.path, this.name);
-
-  final String path;
-  final String name;
 }
