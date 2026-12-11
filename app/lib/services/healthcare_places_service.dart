@@ -18,10 +18,12 @@ class HealthcarePlacesException implements Exception {
 /// Service for retrieving nearby healthcare facilities from the
 /// OpenStreetMap Overpass API.
 ///
-/// Uses the public Overpass instance at `overpass-api.de`.
+/// Uses the public Overpass instances at `overpass-api.de`, with
+/// `overpass.private.coffee` as a one-time sequential fallback.
 /// No API key required. Requests are rate-limited by the public
-/// instance (~2 concurrent queries per IP) — this service makes
-/// a single request per call and does not retry aggressively.
+/// instances (~2 concurrent queries per IP) — this service makes
+/// a single request per call, never retries the same endpoint,
+/// and never queries both endpoints in parallel.
 ///
 /// Query strategy:
 /// - Searches within a 5 km radius of the given coordinates
@@ -36,7 +38,22 @@ class HealthcarePlacesService {
 
   final http.Client _client;
 
-  static const String _overpassEndpoint = 'https://overpass-api.de/api/interpreter';
+  static const String _primaryOverpassEndpoint = 'https://overpass-api.de/api/interpreter';
+  static const String _fallbackOverpassEndpoint = 'https://overpass.private.coffee/api/interpreter';
+
+  /// Endpoints are tried sequentially, at most once each: the
+  /// fallback is only requested after the primary has failed
+  /// with a retryable error.
+  static const List<String> _overpassEndpoints = [
+    _primaryOverpassEndpoint,
+    _fallbackOverpassEndpoint,
+  ];
+
+  /// HTTP statuses meaning "try again later" (overloaded or
+  /// rate-limited server), where falling back is worthwhile.
+  /// Other statuses (e.g. 400 bad query, 406 blocked) fail
+  /// immediately, exactly as before.
+  static const Set<int> _retryableStatusCodes = {429, 502, 503, 504};
   static const int _radiusMeters = 5000;
   static const Duration _timeout = Duration(seconds: 35);
 
@@ -56,39 +73,59 @@ class HealthcarePlacesService {
   }) async {
     final query = _buildQuery(latitude, longitude);
 
-    http.Response response;
-    try {
-      response = await _client
-          .post(
-            Uri.parse(_overpassEndpoint),
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-              // Identify the app per OSMF Tile Usage Policy courtesy.
-              // The public Overpass instance may block generic user agents.
-              'User-Agent': 'CareSync/0.1.0 (Healthcare Finder)',
-            },
-            body: {'data': query},
-          )
-          .timeout(_timeout);
-    } on TimeoutException {
-      throw const HealthcarePlacesException(
-        'Request timed out. The Overpass API may be busy — please try again.',
-      );
-    } on http.ClientException catch (e) {
-      throw HealthcarePlacesException(
-        'Network error: could not reach the Overpass API. (${e.message})',
-      );
-    } catch (e) {
-      throw HealthcarePlacesException('Failed to fetch nearby facilities: $e');
-    }
+    HealthcarePlacesException? lastError;
+    for (final endpoint in _overpassEndpoints) {
+      http.Response response;
+      try {
+        response = await _client
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                // Identify the app per OSMF Tile Usage Policy courtesy.
+                // The public Overpass instances may block generic user agents.
+                'User-Agent': 'CareSync/0.1.0 (Healthcare Finder)',
+              },
+              body: {'data': query},
+            )
+            .timeout(_timeout);
+      } on TimeoutException {
+        lastError = const HealthcarePlacesException(
+          'Request timed out. The Overpass API may be busy — please try again.',
+        );
+        continue;
+      } on http.ClientException catch (e) {
+        lastError = HealthcarePlacesException(
+          'Network error: could not reach the Overpass API. (${e.message})',
+        );
+        continue;
+      } catch (e) {
+        lastError = HealthcarePlacesException('Failed to fetch nearby facilities: $e');
+        continue;
+      }
 
-    if (response.statusCode != 200) {
-      throw HealthcarePlacesException(
+      if (response.statusCode == 200) {
+        try {
+          return _parseResponse(response.body);
+        } on HealthcarePlacesException catch (e) {
+          // An endpoint can return HTTP 200 with a non-JSON body
+          // (e.g. the XML runtime-error document produced when the
+          // server-side query timeout is exceeded). Treat that as
+          // this endpoint failing and try the next one.
+          lastError = e;
+          continue;
+        }
+      }
+      if (!_retryableStatusCodes.contains(response.statusCode)) {
+        throw HealthcarePlacesException(
+          'Overpass API returned HTTP ${response.statusCode}. Please try again later.',
+        );
+      }
+      lastError = HealthcarePlacesException(
         'Overpass API returned HTTP ${response.statusCode}. Please try again later.',
       );
     }
-
-    return _parseResponse(response.body);
+    throw lastError ?? const HealthcarePlacesException('Failed to fetch nearby facilities.');
   }
 
   /// Builds the Overpass QL query for healthcare facilities.

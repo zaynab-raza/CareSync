@@ -11,7 +11,9 @@ import 'features/medicines/medicines_screen.dart';
 import 'features/reminders/reminders_screen.dart';
 import 'features/timeline/medical_timeline_screen.dart';
 import 'features/vault/vault_screen.dart';
+import 'features/visit_summary/visit_summary_screen.dart';
 import 'models/vault_document.dart';
+import 'models/visit_summary.dart';
 
 /// CareSync app shell + routes. One route per Penpot board.
 ///
@@ -39,6 +41,7 @@ class _CareSyncAppState extends State<CareSyncApp> {
     _Route('/medicines/details', 'Medicine details'),
     _Route('/timeline', 'Medical timeline'),
     _Route('/vault', 'Medical vault'),
+    _Route('/visit-summary', 'Doctor visit summary'),
     _Route('/emergency', 'Emergency card'),
     _Route('/reminders', 'Reminders'),
     _Route('/medicine-info', 'Medicine info'),
@@ -47,8 +50,11 @@ class _CareSyncAppState extends State<CareSyncApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<DocumentStore>(
-      create: (_) => DocumentStore.instance,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<DocumentStore>(create: (_) => DocumentStore.instance),
+        ChangeNotifierProvider<VisitSummaryStore>(create: (_) => VisitSummaryStore.instance),
+      ],
       child: MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'CareSync',
@@ -60,6 +66,7 @@ class _CareSyncAppState extends State<CareSyncApp> {
           '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/vault': (_) => VaultScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/visit-summary': (_) => VisitSummaryScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
           '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),

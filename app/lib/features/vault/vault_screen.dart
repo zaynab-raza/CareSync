@@ -12,6 +12,7 @@ import '../../app/widgets/care_sync_header.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
 import '../../models/vault_document.dart';
 import '../../services/file_opener.dart';
+import '../../services/vault_file_store.dart';
 
 class VaultScreen extends StatefulWidget {
   const VaultScreen({super.key, this.navIndex = 2, this.onNavTap});
@@ -26,6 +27,7 @@ class VaultScreen extends StatefulWidget {
 class _VaultScreenState extends State<VaultScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  bool _operationInProgress = false;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -71,6 +73,8 @@ class _VaultScreenState extends State<VaultScreen> {
               _DocumentList(
                 documents: filteredDocuments,
                 onTap: _openDocument,
+                onRename: _showRenameDialog,
+                onDelete: _confirmDelete,
               ),
               const SizedBox(height: CareSyncSpacing.xl),
               _UploadButton(onPressed: _pickFile),
@@ -216,26 +220,125 @@ class _VaultScreenState extends State<VaultScreen> {
     });
   }
 
-  void _addDocument(
+  Future<void> _showRenameDialog(VaultDocument document) async {
+    if (_operationInProgress) return;
+    // The extension is fixed and separate from the editable name:
+    // the dialog edits only the base name and shows the suffix.
+    var extension = document.extension?.trim().toLowerCase() ?? '';
+    if (extension.isEmpty && document.name.contains('.')) {
+      extension = document.name.split('.').last.trim().toLowerCase();
+    }
+    final suffix = extension.isEmpty ? '' : '.$extension';
+    var initialName = document.name;
+    if (suffix.isNotEmpty && initialName.toLowerCase().endsWith(suffix)) {
+      initialName = initialName.substring(0, initialName.length - suffix.length);
+    }
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDocumentDialog(initialName: initialName, extensionSuffix: suffix),
+    );
+    if (newName == null || !mounted) return;
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) {
+      _showErrorSnackBar('Document name cannot be empty.');
+      return;
+    }
+    // Re-attach the fixed extension, without duplicating it when
+    // the entered name already ends with it.
+    final finalName =
+        (suffix.isNotEmpty && !trimmed.toLowerCase().endsWith(suffix)) ? '$trimmed$suffix' : trimmed;
+    if (finalName == document.name) return;
+    setState(() => _operationInProgress = true);
+    final renamed = await context.read<DocumentStore>().renameDocument(document.id, finalName);
+    if (!mounted) return;
+    setState(() => _operationInProgress = false);
+    if (renamed) {
+      _showSuccessSnackBar('Document renamed.');
+    } else {
+      _showErrorSnackBar('Could not rename document. Please try again.');
+    }
+  }
+
+  Future<void> _confirmDelete(VaultDocument document) async {
+    if (_operationInProgress) return;
+    var submitted = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        void submit(bool value) {
+          if (submitted) return;
+          submitted = true;
+          Navigator.pop(dialogContext, value);
+        }
+
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CareSyncRadius.card)),
+          title: Text('Delete document', style: CareSyncTypography.titleMedium),
+          content: Text('Delete "${document.name}"? This cannot be undone.', style: CareSyncTypography.body),
+          actions: [
+            TextButton(
+              onPressed: () => submit(false),
+              child: Text('Cancel', style: CareSyncTypography.label.copyWith(color: CareSyncColors.ink)),
+            ),
+            TextButton(
+              onPressed: () => submit(true),
+              child: Text('Delete', style: CareSyncTypography.label.copyWith(color: CareSyncColors.critical)),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _operationInProgress = true);
+    final deleted = await context.read<DocumentStore>().removeDocument(document.id);
+    if (!mounted) return;
+    setState(() => _operationInProgress = false);
+    if (deleted) {
+      _showSuccessSnackBar('Document deleted.');
+    } else {
+      _showErrorSnackBar('Could not delete document. Please try again.');
+    }
+  }
+
+  Future<void> _addDocument(
     String name,
     Uint8List? bytes,
-    String? path,
+    String? pickerPath,
     String category,
     String extension,
-  ) {
+  ) async {
     final store = context.read<DocumentStore>();
     final date = _formatDate(DateTime.now());
     final id = DateTime.now().millisecondsSinceEpoch.toString();
 
-    store.addDocument(VaultDocument(
-      id: id,
-      name: name,
-      category: category,
-      date: date,
-      path: path,
-      bytes: bytes,
-      extension: extension,
-    ));
+    // On native, copy the picked file into permanent vault storage
+    // first (the picker cache path is temporary). On web the bytes
+    // are kept in memory, exactly as before.
+    String? storedPath = pickerPath;
+    if (!kIsWeb && pickerPath != null) {
+      storedPath = await copyToVault(pickerPath, '$id.$extension');
+      if (!mounted) return;
+      if (storedPath == null) {
+        _showErrorSnackBar('Could not save the file. Please try again.');
+        return;
+      }
+    }
+
+    final saved = await store.addDocument(
+      VaultDocument(
+        id: id,
+        name: name,
+        category: category,
+        date: date,
+        path: storedPath,
+        bytes: bytes,
+        extension: extension,
+      ),
+    );
+    if (!mounted) return;
+    if (!saved) {
+      _showErrorSnackBar('Could not save the document. Please try again.');
+    }
   }
 
   String _formatDate(DateTime date) {
@@ -270,6 +373,81 @@ class _VaultScreenState extends State<VaultScreen> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CareSyncRadius.card)),
       ),
+    );
+  }
+
+  void _showSuccessSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: CareSyncTypography.body.copyWith(color: CareSyncColors.surface)),
+        backgroundColor: CareSyncColors.ink,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CareSyncRadius.card)),
+      ),
+    );
+  }
+}
+
+class _RenameDocumentDialog extends StatefulWidget {
+  const _RenameDocumentDialog({required this.initialName, required this.extensionSuffix});
+
+  /// Editable base name, without the extension.
+  final String initialName;
+
+  /// Fixed extension suffix shown after the field (e.g. '.pdf'),
+  /// or '' when the document has no extension.
+  final String extensionSuffix;
+
+  @override
+  State<_RenameDocumentDialog> createState() => _RenameDocumentDialogState();
+}
+
+class _RenameDocumentDialogState extends State<_RenameDocumentDialog> {
+  late final TextEditingController _controller;
+  bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit(String? value) {
+    if (_submitted) return;
+    _submitted = true;
+    Navigator.pop(context, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CareSyncRadius.card)),
+      title: Text('Rename document', style: CareSyncTypography.titleMedium),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: 'Document name',
+          suffixText: widget.extensionSuffix.isEmpty ? null : widget.extensionSuffix,
+        ),
+        onSubmitted: _submit,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => _submit(null),
+          child: Text('Cancel', style: CareSyncTypography.label.copyWith(color: CareSyncColors.ink)),
+        ),
+        TextButton(
+          onPressed: () => _submit(_controller.text),
+          child: Text('Rename', style: CareSyncTypography.label.copyWith(color: CareSyncColors.ink)),
+        ),
+      ],
     );
   }
 }
@@ -372,10 +550,14 @@ class _DocumentList extends StatelessWidget {
   const _DocumentList({
     required this.documents,
     required this.onTap,
+    required this.onRename,
+    required this.onDelete,
   });
 
   final List<VaultDocument> documents;
   final ValueChanged<VaultDocument> onTap;
+  final ValueChanged<VaultDocument> onRename;
+  final ValueChanged<VaultDocument> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -390,6 +572,8 @@ class _DocumentList extends StatelessWidget {
             _DocumentTile(
               document: documents[i],
               onTap: () => onTap(documents[i]),
+              onRename: onRename,
+              onDelete: onDelete,
             ),
             if (i != documents.length - 1)
               const Divider(height: 1, color: CareSyncColors.accentPale),
@@ -404,10 +588,14 @@ class _DocumentTile extends StatelessWidget {
   const _DocumentTile({
     required this.document,
     required this.onTap,
+    required this.onRename,
+    required this.onDelete,
   });
 
   final VaultDocument document;
   final VoidCallback onTap;
+  final ValueChanged<VaultDocument> onRename;
+  final ValueChanged<VaultDocument> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -486,10 +674,23 @@ class _DocumentTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
-              size: 14,
-              color: CareSyncColors.inkMuted,
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert, size: 18, color: CareSyncColors.inkMuted),
+              tooltip: 'Document options',
+              onSelected: (value) {
+                if (value == 'rename') {
+                  onRename(document);
+                } else if (value == 'delete') {
+                  onDelete(document);
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text('Delete', style: TextStyle(color: CareSyncColors.critical)),
+                ),
+              ],
             ),
           ],
         ),

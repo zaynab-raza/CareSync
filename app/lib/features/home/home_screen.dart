@@ -6,6 +6,7 @@ import '../../app/theme/colors.dart';
 import '../../app/widgets/care_sync_card.dart';
 import '../../app/widgets/care_sync_nav_bar.dart';
 import '../../models/vault_document.dart';
+import '../../models/visit_summary.dart';
 
 /// Penpot "Home" (390x950). Real copy from the design file.
 class HomeScreen extends StatefulWidget {
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _QuickActions(
                     onUploadRecord: () => _navigateToVaultAndUpload(context),
                     onFindCare: () => Navigator.pushNamed(context, '/explore'),
+                    onVisitSummary: () => Navigator.pushNamed(context, '/visit-summary'),
                   ),
                   const SizedBox(height: CareSyncSpacing.section),
                   _AppointmentRow(),
@@ -211,29 +213,43 @@ class _DoseHero extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onUploadRecord, required this.onFindCare});
+  const _QuickActions({required this.onUploadRecord, required this.onFindCare, required this.onVisitSummary});
 
   final VoidCallback onUploadRecord;
   final VoidCallback onFindCare;
+  final VoidCallback onVisitSummary;
 
   @override
   Widget build(BuildContext context) {
-    const items = ['Add medicine', 'Upload record', 'Find care'];
-    const icons = [Icons.add, Icons.upload_file_outlined, Icons.search];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(children: [
-        for (var i = 0; i < items.length; i++) ...[
-          Expanded(
-            child: _QuickPill(
-              icon: icons[i],
-              label: items[i],
-              onTap: i == 1 ? onUploadRecord : (i == 2 ? onFindCare : null),
-            ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(child: _QuickPill(icon: Icons.add, label: 'Add medicine')),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _QuickPill(icon: Icons.upload_file_outlined, label: 'Upload record', onTap: onUploadRecord),
+              ),
+            ],
           ),
-          if (i != items.length - 1) const SizedBox(width: 10),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: _QuickPill(icon: Icons.search, label: 'Find care', onTap: onFindCare)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _QuickPill(
+                  icon: Icons.event_note_outlined,
+                  label: 'Doctor Visit Summary',
+                  onTap: onVisitSummary,
+                ),
+              ),
+            ],
+          ),
         ],
-      ]),
+      ),
     );
   }
 }
@@ -281,31 +297,115 @@ class _QuickPill extends StatelessWidget {
   }
 }
 
+/// Appointment reminder card: shows the saved upcoming appointment
+/// (today or later) from [VisitSummaryStore], or an empty state when
+/// there is none. Tapping opens Doctor Visit Summary to view/edit it.
 class _AppointmentRow extends StatelessWidget {
+  static const List<String> _monthAbbr = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  /// The saved appointment if it counts as upcoming: it must have
+  /// a date, and that date must be today or in the future.
+  /// Past-dated or undated appointments are not upcoming.
+  static VisitSummary? _upcomingAppointment(VisitSummary summary) {
+    final date = summary.appointmentDate;
+    if (!summary.hasAppointment || date == null) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    if (day.isBefore(today)) return null;
+    return summary;
+  }
+
+  /// 'HH:mm' (24-hour) to e.g. '10:30 AM'; '' when unparseable.
+  static String _formatTime12h(String hhmm) {
+    final parts = hhmm.split(':');
+    if (parts.length != 2) return '';
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return '';
+    final suffix = hour >= 12 ? 'PM' : 'AM';
+    var hour12 = hour % 12;
+    if (hour12 == 0) hour12 = 12;
+    return '$hour12:${minute.toString().padLeft(2, '0')} $suffix';
+  }
+
+  /// e.g. 'Dr. Chen · Dec 3, 10:30 AM · City Clinic'
+  static String _subtitle(VisitSummary appointment) {
+    final parts = <String>[];
+    if (appointment.doctorName.trim().isNotEmpty) parts.add(appointment.doctorName.trim());
+    final date = appointment.appointmentDate;
+    if (date != null) {
+      var dateText = '${_monthAbbr[date.month - 1]} ${date.day}';
+      final timeText = _formatTime12h(appointment.appointmentTime);
+      if (timeText.isNotEmpty) dateText = '$dateText, $timeText';
+      parts.add(dateText);
+    }
+    if (appointment.clinic.trim().isNotEmpty) parts.add(appointment.clinic.trim());
+    return parts.join(' · ');
+  }
+
+  static Widget _badge(VisitSummary? appointment) {
+    return Container(
+      width: 34,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(10)),
+      child: appointment != null && appointment.appointmentDate != null
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _monthAbbr[appointment.appointmentDate!.month - 1].toUpperCase(),
+                  style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 7, color: CareSyncColors.ink),
+                ),
+                Text(
+                  '${appointment.appointmentDate!.day}',
+                  style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 14, color: CareSyncColors.ink),
+                ),
+              ],
+            )
+          : const Icon(Icons.event_outlined, size: 16, color: CareSyncColors.inkMuted),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: CareSyncCard(
-        radius: CareSyncRadius.lg,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        child: Row(children: [
-          Container(
-            width: 34, height: 38, alignment: Alignment.center,
-            decoration: BoxDecoration(color: CareSyncColors.pale, borderRadius: BorderRadius.circular(10)),
-            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('DEC', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 7, color: CareSyncColors.ink)),
-              Text('3', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w800, fontSize: 14, color: CareSyncColors.ink)),
-            ]),
-          ),
-          const SizedBox(width: 13),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Appointment reminder', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 11.5, color: CareSyncColors.ink)),
-            SizedBox(height: 2),
-            Text('Dr. Maya Chen · Tomorrow, 10:30', style: TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted)),
-          ])),
-          const Icon(Icons.chevron_right, size: 14, color: CareSyncColors.inkMuted),
-        ]),
+      child: Consumer<VisitSummaryStore>(
+        builder: (context, store, _) {
+          final appointment = _upcomingAppointment(store.summary);
+          return CareSyncCard(
+            radius: CareSyncRadius.lg,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            onTap: () => Navigator.pushNamed(context, '/visit-summary'),
+            child: Row(
+              children: [
+                _badge(appointment),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        appointment != null ? 'Appointment reminder' : 'No upcoming appointment',
+                        style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 11.5, color: CareSyncColors.ink),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        appointment != null ? _subtitle(appointment) : 'Tap to add your next visit',
+                        style: const TextStyle(fontFamily: 'InterTight', fontSize: 9.5, color: CareSyncColors.inkMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, size: 14, color: CareSyncColors.inkMuted),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
