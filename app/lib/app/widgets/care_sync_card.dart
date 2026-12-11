@@ -145,17 +145,47 @@ class _CareSyncCardState extends State<CareSyncCard> {
       child: card,
     );
 
-    return Padding(
-      padding: widget.margin,
-      child: MouseRegion(
-        onEnter: (_) {
-          if (widget.hoverable && mounted) setState(() => _hovered = true);
-        },
-        onExit: (_) {
-          if (widget.hoverable && mounted) setState(() => _hovered = false);
-        },
-        child: card,
-      ),
+    // Handle negative margins (Padding doesn't support negative values).
+    // Split margin into positive (Padding) and negative (Transform.translate) components.
+    final EdgeInsetsGeometry margin = widget.margin;
+    final EdgeInsets resolvedMargin = margin.resolve(Directionality.of(context));
+    final bool hasNegativeMargin =
+        resolvedMargin.top < 0 ||
+        resolvedMargin.bottom < 0 ||
+        resolvedMargin.left < 0 ||
+        resolvedMargin.right < 0;
+
+    Widget result = card;
+
+    if (hasNegativeMargin) {
+      // Apply negative margin via Transform.translate
+      result = Transform.translate(
+        offset: Offset(
+          resolvedMargin.left < 0 ? resolvedMargin.left : 0,
+          resolvedMargin.top < 0 ? resolvedMargin.top : 0,
+        ),
+        child: result,
+      );
+      // Apply remaining positive margin via Padding
+      final EdgeInsets positiveMargin = EdgeInsets.only(
+        top: resolvedMargin.top > 0 ? resolvedMargin.top : 0,
+        bottom: resolvedMargin.bottom > 0 ? resolvedMargin.bottom : 0,
+        left: resolvedMargin.left > 0 ? resolvedMargin.left : 0,
+        right: resolvedMargin.right > 0 ? resolvedMargin.right : 0,
+      );
+      result = Padding(padding: positiveMargin, child: result);
+    } else {
+      result = Padding(padding: margin, child: result);
+    }
+
+    return MouseRegion(
+      onEnter: (_) {
+        if (widget.hoverable && mounted) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (widget.hoverable && mounted) setState(() => _hovered = false);
+      },
+      child: result,
     );
   }
 }

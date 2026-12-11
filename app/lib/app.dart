@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'app/theme/app_theme.dart';
 import 'features/emergency/emergency_card_screen.dart';
@@ -9,6 +10,10 @@ import 'features/medicines/medicine_details_screen.dart';
 import 'features/medicines/medicines_screen.dart';
 import 'features/reminders/reminders_screen.dart';
 import 'features/timeline/medical_timeline_screen.dart';
+import 'features/vault/vault_screen.dart';
+import 'features/visit_summary/visit_summary_screen.dart';
+import 'models/vault_document.dart';
+import 'models/visit_summary.dart';
 
 /// CareSync app shell + routes. One route per Penpot board.
 ///
@@ -35,6 +40,8 @@ class _CareSyncAppState extends State<CareSyncApp> {
     _Route('/medicines', 'Medicines'),
     _Route('/medicines/details', 'Medicine details'),
     _Route('/timeline', 'Medical timeline'),
+    _Route('/vault', 'Medical vault'),
+    _Route('/visit-summary', 'Doctor visit summary'),
     _Route('/emergency', 'Emergency card'),
     _Route('/reminders', 'Reminders'),
     _Route('/medicine-info', 'Medicine info'),
@@ -43,21 +50,36 @@ class _CareSyncAppState extends State<CareSyncApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'CareSync',
-      theme: CareSyncTheme.light(),
-      initialRoute: '/',
-      routes: {
-        '/': (_) => HomeScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines': (_) => MedicinesScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-        '/explore': (_) => ExploreScreen(navIndex: _navIndex, onNavTap: _onNavTap),
-      },
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<DocumentStore>(create: (_) => DocumentStore.instance),
+        ChangeNotifierProvider<VisitSummaryStore>(create: (_) => VisitSummaryStore.instance),
+      ],
+      child: MaterialApp(
+        navigatorKey: _navigatorKey,
+        title: 'CareSync',
+        theme: CareSyncTheme.light(),
+        initialRoute: '/',
+        routes: {
+          '/': (_) => HomeScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/medicines': (_) => MedicinesScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/medicines/details': (_) => MedicineDetailsScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/timeline': (_) => MedicalTimelineScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/vault': (_) => VaultScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/visit-summary': (_) => VisitSummaryScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/emergency': (_) => EmergencyCardScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/reminders': (_) => RemindersScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/medicine-info': (_) => MedicineInfoScreen(navIndex: _navIndex, onNavTap: _onNavTap),
+          '/explore': (context) {
+      final argument = ModalRoute.of(context)?.settings.arguments;
+      return ExploreScreen(
+        navIndex: _navIndex,
+        onNavTap: _onNavTap,
+        initialQuery: argument is String ? argument : null,
+      );
+    },
+        },
+      ),
     );
   }
 
